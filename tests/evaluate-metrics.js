@@ -25,6 +25,7 @@ const RULE_NAMES = {
   'ip-address-link': 'Link to a raw IP address',
   'dangerous-attachment': 'Dangerous attachment type',
   'credential-request': 'Asks for passwords, payment or personal data',
+  'prize-scam': 'Prize, lottery or large-payout promise',
   'urgency-language': 'Urgency or threat language',
   'url-shortener': 'URL shortener',
   'suspicious-tld': 'Abused top-level domain',
@@ -151,7 +152,8 @@ function buildReport(rows) {
   md.push('## 1. Method');
   md.push('');
   md.push(`- **Dataset:** ${rows.length} labeled emails (${phishingRows.length} phishing, ${benignRows.length} benign) in ` +
-    '`tests/fixtures/evaluation-set.js`. They are the 11 unit-test fixtures plus additional hand-written cases modelled on common real-world campaigns ' +
+    `\`tests/fixtures/evaluation-set.js\`. They are the ${rows.filter((r) => r.category === 'unit-test fixture').length} unit-test fixtures ` +
+    '(including a real lottery scam received during live Gmail testing) plus additional hand-written cases modelled on common real-world campaigns ' +
     '(delivery scams, account-verification lures, malicious attachments, business email compromise) and on everyday legitimate mail ' +
     '(university notices, OTPs, receipts, shipping updates, newsletters).');
   md.push('- **Ground truth** reflects what each email really is, not what PhishGuard outputs. Some cases are deliberately hard: phishing with no links or with a clean, newly registered domain, and legitimate newsletters that use click-tracking links.');
@@ -223,7 +225,7 @@ function buildReport(rows) {
     md.push('');
     if (misclassified.some((r) => r.label === 'phishing')) {
       md.push('- **False negatives** are phishing emails with no technical indicator a content-only heuristic can see: no brand name, no look-alike domain, no disguised link and no risky attachment. Business email compromise ("buy gift cards for me") and lures on clean, newly registered domains fall into this group. Catching them needs signals that are not in the page: sender reputation, domain age, or SPF/DKIM/DMARC results.');
-      md.push('- **Known matching gap:** the phrase rules match whole words exactly, so "gift cards" (plural) does not match the `gift card` phrase and "urgently" does not match `urgent`. Matching word variants would raise recall on social-engineering emails like the gift-card case above, at some risk of extra false positives.');
+      md.push('- **Wording alone stays below the warning threshold by design:** phrase rules understand plurals, adverbs and text-speak ("gift cards", "urgently", "ur details"), so the gift-card request does collect points, but urgency and payment words also appear in legitimate mail. Each phrase is worth only 5-10 points, so wording without a technical indicator rarely reaches the 30-point warning level.');
     }
     if (misclassified.some((r) => r.label === 'benign')) {
       md.push('- **False positives** come from legitimate patterns that look like attacks, most commonly newsletters whose links go through a click-tracking domain, so the visible domain differs from the real destination. The "Trust sender" allowlist is the user-facing fix for repeat senders.');

@@ -142,6 +142,38 @@
       });
     });
 
+    describe('content phrase matching', () => {
+      const contentIds = (subject, bodyText) => ids(Analyzer.analyzeEmail({ subject, bodyText }));
+      const evidenceFor = (id, subject, bodyText) =>
+        (Analyzer.analyzeEmail({ subject, bodyText }).findings.find((f) => f.id === id) || { evidence: [] }).evidence;
+
+      it('understands text-speak ("ur", "u")', () => {
+        assert.includes(evidenceFor('credential-request', '', 'send ur details and a picture of u'), '"your details"');
+        assert.includes(evidenceFor('credential-request', '', 'send ur details and a picture of u'), '"picture of you"');
+      });
+
+      it('matches word variants such as plurals and adverbs', () => {
+        assert.includes(evidenceFor('credential-request', '', 'buy two gift cards'), '"gift cards"');
+        assert.includes(evidenceFor('urgency-language', '', 'reply urgently'), '"urgently"');
+      });
+
+      it('detects prize and advance-fee scam wording', () => {
+        assert.includes(contentIds('You won the lottery', ''), 'prize-scam');
+        assert.includes(contentIds('', 'claim your prize of $1,500,000 today'), 'prize-scam');
+        assert.includes(contentIds('', 'an unclaimed inheritance from your next of kin'), 'prize-scam');
+      });
+
+      it('does not treat ordinary words as text-speak or scams', () => {
+        assert.notIncludes(contentIds('Your order', 'Thanks for your order from our store.'), 'prize-scam');
+        assert.notIncludes(contentIds('Guru meeting', 'The guru will see you at noon.'), 'credential-request');
+      });
+
+      it('counts each distinct phrase once', () => {
+        const f = Analyzer.analyzeEmail({ bodyText: 'lottery lottery lottery' }).findings.find((x) => x.id === 'prize-scam');
+        assert.equal(f.weight, 20);
+      });
+    });
+
     describe('trusted senders', () => {
       const phish = fixtures[0].email;
 

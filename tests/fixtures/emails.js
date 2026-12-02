@@ -149,5 +149,39 @@
         attachments: [],
       },
     },
+    {
+      name: 'Lottery scam in text-speak asking for payment details and a photo (live Gmail test)',
+      expect: 'phishing',
+      mustInclude: ['prize-scam', 'credential-request'],
+      email: {
+        subject: 'Fwd: U just won a Lottery',
+        sender: { name: 'Rehan Ahmed Chaudhary', email: 'rehan.bscs25seecs@seecs.edu.pk' },
+        bodyText: '---------- Forwarded message ---------\nSubject: U just won a Lottery\n\nTo receive ur lump sum.of payments u should be Giving us ur details Info and Payment Details as well with a Picture of u',
+        links: [],
+        attachments: [],
+      },
+    },
+    {
+      name: 'Internship selection email with "congratulations" stays low risk',
+      expect: 'safe',
+      email: {
+        subject: 'Congratulations! You have been selected',
+        sender: { name: 'TechCorp Careers', email: 'careers@techcorp.com' },
+        bodyText: 'Congratulations, you have been selected for the summer internship. Please confirm your joining date.',
+        links: [],
+        attachments: [],
+      },
+    },
+    {
+      name: 'Bank transfer receipt mentioning a beneficiary stays low risk',
+      expect: 'safe',
+      email: {
+        subject: 'Funds transfer successful',
+        sender: { name: 'HBL', email: 'alerts@hbl.com' },
+        bodyText: 'Your transfer of PKR 5,000 to beneficiary Ali Raza was successful. View your account details in the app.',
+        links: [],
+        attachments: [],
+      },
+    },
   ];
 });

@@ -22,6 +22,9 @@ const UNIT_FIXTURE_LABELS = {
   'Legitimate Google security alert': 'benign',
   'Newsletter with a shortened link stays below the warning threshold': 'benign',
   'Google redirect wrapper is unwrapped before checking': 'phishing',
+  'Lottery scam in text-speak asking for payment details and a photo (live Gmail test)': 'phishing',
+  'Internship selection email with "congratulations" stays low risk': 'benign',
+  'Bank transfer receipt mentioning a beneficiary stays low risk': 'benign',
 };
 
 const email = (sender, subject, bodyText, links = [], attachments = []) => ({

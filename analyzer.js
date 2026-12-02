@@ -17,7 +17,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const THRESHOLDS = Object.freeze({ suspicious: 30, phishing: 60 });
 
   // `names` are matched against the sender display name, `keywords` against domain labels,
@@ -94,8 +94,10 @@
     'renew', 'invoice', 'tax', 'mail', 'web',
   ]);
 
+  // Entries are exact phrases (matched as whole words) or regexes for word variants.
+  // Every distinct match counts once.
   const URGENCY_PHRASES = [
-    'urgent', 'immediately', 'within 24 hours', 'within 48 hours', 'act now', 'action required',
+    /\burgent(?:ly)?\b/, 'immediately', 'asap', 'as soon as possible', 'within 24 hours', 'within 48 hours', 'act now', 'action required',
     'account will be suspended', 'account has been suspended', 'account will be closed', 'account has been locked',
     'account has been limited', 'unusual activity', 'suspicious activity', 'unauthorized access', 'final notice',
     'last warning', 'failure to', 'will be terminated', 'expires today', 'limited time', 'verify within',
@@ -104,9 +106,32 @@
   const CREDENTIAL_PHRASES = [
     'verify your account', 'verify your identity', 'confirm your account', 'confirm your identity',
     'confirm your password', 'enter your password', 'login credentials', 'log in to verify', 'sign in to verify',
-    'update your payment', 'update your billing', 'payment information', 'billing information',
-    'credit card number', 'card details', 'bank account details', 'social security number', 'one-time password',
-    'otp', 'pin code', 'wire transfer', 'gift card',
+    'update your payment', 'update your billing', 'credit card number', 'social security number',
+    'one-time password', 'otp', 'pin code', 'wire transfer', /\bgift ?cards?\b/,
+    /\b(?:payment|billing|bank|banking|card|account|personal|contact|login|your) (?:details|info|information)\b/,
+    /\b(?:picture|photo|selfie|copy|scan|image) of (?:you|yourself|your (?:id|id card|cnic|passport|national id|face|card))\b/,
+    /\b(?:cnic|passport|national id) (?:number|copy|scan|picture|photo)\b/,
+  ];
+
+  const PRIZE_PATTERNS = [
+    /\b(?:won|win|winner|winning|winnings)\b[^.!?]{0,40}\b(?:lottery|prize|jackpot|lucky draw|sweepstakes?|giveaway|award|reward|cash)\b/,
+    /\blottery\b/,
+    /\blump[\s-]?sum\b/,
+    /\blucky (?:winner|draw)\b/,
+    /\bclaim (?:your|the) (?:prize|reward|winnings|funds|money|award)\b/,
+    /\bunclaimed (?:funds?|prizes?|winnings|inheritance|money)\b/,
+    /\binheritance\b/,
+    /\bnext of kin\b/,
+    /\b(?:million|billion) (?:dollars|usd|pounds|euros|gbp)\b/,
+    /\$\s?\d{1,3}(?:,\d{3}){2,}/,
+    /\bcongratulations?\b[^.!?]{0,60}\b(?:won|winner|selected|chosen)\b/,
+  ];
+
+  // Text-speak expansions applied before phrase matching ("ur details" -> "your details").
+  const TEXT_SPEAK = [
+    [/\bur\b/g, 'your'],
+    [/\bu\b/g, 'you'],
+    [/\b(?:pls|plz)\b/g, 'please'],
   ];
 
   const GENERIC_GREETING = /\bdear (?:valued )?(?:customer|user|member|client|account holder|sir\/madam|sir or madam)\b/i;
@@ -474,11 +499,35 @@
   }
 
   function matchPhrases(text, phrases) {
-    return phrases.filter((p) => new RegExp('\\b' + escapeRegExp(p) + '\\b', 'i').test(text));
+    const matches = new Set();
+    for (const p of phrases) {
+      if (p instanceof RegExp) {
+        for (const m of text.matchAll(new RegExp(p.source, 'gi'))) matches.add(m[0].trim());
+      } else if (new RegExp('\\b' + escapeRegExp(p) + '\\b', 'i').test(text)) {
+        matches.add(p);
+      }
+    }
+    return [...matches];
+  }
+
+  function normalizeContent(email) {
+    let text = (email.subject + ' \n ' + email.bodyText).replace(/\s+/g, ' ').toLowerCase();
+    for (const [pattern, replacement] of TEXT_SPEAK) text = text.replace(pattern, replacement);
+    return text;
   }
 
   function checkContent(email, findings) {
-    const text = (email.subject + ' \n ' + email.bodyText).replace(/\s+/g, ' ').toLowerCase();
+    const text = normalizeContent(email);
+
+    const prize = PRIZE_PATTERNS.map((p) => p.exec(text)).filter(Boolean).map((m) => m[0].trim());
+    if (prize.length) {
+      findings.push(finding(
+        'prize-scam', 'content', Math.min(40, prize.length * 20),
+        'Promises a prize, lottery win or large sum of money',
+        'Unexpected winnings, inheritances or large payouts are classic advance-fee scams: the "prize" is bait to collect your personal details, photos or a "processing fee".',
+        unique(prize).map((p) => `"${truncate(p, 80)}"`),
+      ));
+    }
 
     const urgency = matchPhrases(text, URGENCY_PHRASES);
     if (urgency.length) {

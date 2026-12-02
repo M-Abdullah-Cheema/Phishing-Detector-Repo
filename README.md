@@ -28,6 +28,7 @@ After editing the code, click the reload icon on the extension card and refresh 
 | `scripts/package.js` | Validates the manifest and builds `phishguard-extension.zip`. Not shipped. |
 | `EVALUATION.md` | Generated evaluation report: confusion matrix, metrics, rule breakdown. |
 | `DEMO_GUIDE.md` | Four-minute presentation script with an offline backup. |
+| `TESTING_GUIDE.md` | Step-by-step live Gmail test, results log and demo preparation. |
 | `package.json` | npm script shortcuts only; the extension has no dependencies. |
 
 ## How detection works
@@ -44,8 +45,11 @@ Each rule that fires adds its weight to a 0–100 risk score and produces a find
 | Punycode / non-Latin characters in a domain | 30 |
 | Link to a raw IP address | 25 |
 | Dangerous attachment (executable, double extension, macro document, HTML, archive) | 10–50 |
-| Requests for passwords, payment or personal data | 10 each, max 30 |
+| Prize, lottery, inheritance or large-payout promise (advance-fee scam) | 20 each, max 40 |
+| Requests for passwords, payment details, ID or photos | 10 each, max 30 |
 | Urgency or threat language | 5 each, max 20 |
+
+Content rules understand plurals, adverbs and text-speak ("gift cards", "urgently", "send ur details").
 | URL shortener, abused top-level domain (.xyz, .top, .zip, …) | 10 |
 | Generic greeting ("Dear Customer") | 5 |
 
@@ -64,7 +68,7 @@ All commands run from the project folder. None of them needs `npm install` excep
 
 | Command | Does |
 | --- | --- |
-| `npm test` (or `node tests/run-node.js`) | 45 Node unit tests |
+| `npm test` (or `node tests/run-node.js`) | 53 Node unit tests |
 | `npm run evaluate` (or `node tests/evaluate-metrics.js`) | Runs the labeled evaluation set and rewrites `EVALUATION.md` |
 | `npm run check-manifest` | Manifest V3 / store checks only |
 | `npm run package` (or `node scripts/package.js`) | Checks, then writes `phishguard-extension.zip` |
@@ -73,11 +77,11 @@ All commands run from the project folder. None of them needs `npm install` excep
 
 ## Evaluation
 
-`tests/evaluate-metrics.js` runs the unmodified analyzer over 36 labeled emails (19 phishing, 17 benign) in `tests/fixtures/evaluation-set.js` and writes `EVALUATION.md`. Results at the time of writing, counting any warning as a detection:
+`tests/evaluate-metrics.js` runs the analyzer over 39 labeled emails (20 phishing, 19 benign) in `tests/fixtures/evaluation-set.js` and writes `EVALUATION.md`. Results at the time of writing (analyzer v1.1.0), counting any warning as a detection:
 
 | Accuracy | Precision | Recall | False-positive rate |
 | ---: | ---: | ---: | ---: |
-| 91.7% | 94.4% | 89.5% | 5.9% |
+| 92.3% | 94.7% | 90.0% | 5.3% |
 
 See `EVALUATION.md` for the confusion matrices, the per-rule breakdown, and an analysis of the three misclassified emails. The dataset is small and hand-built, so treat these as behaviour on known patterns, not real-world performance.
 
@@ -127,7 +131,7 @@ It then zips only the files referenced by `manifest.json` and `popup.html`, whic
 - The brand list is curated, so impersonation of brands that aren't on it is only caught by the generic rules.
 - Heuristics cannot see email headers (SPF, DKIM, DMARC, Reply-To) because Gmail does not expose them in the page.
 - Newsletters that route links through click-tracking domains can trigger the link-text-mismatch rule.
-- Phrase rules match whole words, so variants such as "gift cards" or "urgently" are not matched by `gift card` or `urgent`.
+- Social-engineering wording without any technical indicator (for example a gift-card request from a free webmail address) scores below the warning threshold, because the same words appear in legitimate mail.
 
 ## Presenting
 

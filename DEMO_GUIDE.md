@@ -40,7 +40,7 @@ A timed script for the live presentation, with a backup path that works with no 
  ┌──────────────────────────────────────────────────────────┐
  │ content.js  ── watches for opened emails (MutationObserver)│
  │   ├─ providers/gmail.js  extract sender, links, body, attachments
- │   ├─ analyzer.js         13 heuristic rules → score 0-100 + reasons
+ │   ├─ analyzer.js         14 heuristic rules → score 0-100 + reasons
  │   └─ ui.js               banner built with textContent only
  └───────────────┬──────────────────────────────────────────┘
                  │ chrome.runtime.sendMessage (results only, no body text)
@@ -83,16 +83,18 @@ Open the toolbar popup:
 
 Show `EVALUATION.md`, sections 2 and 5.
 
-> "We evaluated the unmodified analyzer on 36 labeled emails: 19 phishing and 17 benign, including deliberately hard cases. Counting any warning as a detection:"
+> "We evaluated the analyzer on 39 labeled emails: 20 phishing and 19 benign, including deliberately hard cases and a real lottery scam we received during live testing. Counting any warning as a detection:"
 
 | Metric | Value |
 | --- | ---: |
-| Accuracy | 91.7% (33 / 36) |
-| Precision | 94.4% (17 TP, 1 FP) |
-| Recall | 89.5% (17 of 19 phishing caught) |
-| False-positive rate | 5.9% (1 of 17 benign) |
+| Accuracy | 92.3% (36 / 39) |
+| Precision | 94.7% (18 TP, 1 FP) |
+| Recall | 90.0% (18 of 20 phishing caught) |
+| False-positive rate | 5.3% (1 of 19 benign) |
 
-> "If we only count the red *likely phishing* verdict, precision is 100% but recall drops to 47%. The orange tier is what catches the rest. The most useful rule was brand impersonation: it fired on 58% of phishing emails and never on a benign one."
+> "If we only count the red *likely phishing* verdict, precision is 100% but recall drops to 50%. The orange tier is what catches the rest. The most useful rule was brand impersonation: it fired on 55% of phishing emails and never on a benign one."
+>
+> Optional story: "Live testing improved the tool. A lottery scam written in text-speak ('send ur details and a picture of u') first scored 0. We added a prize-scam rule and text-speak handling, and it now scores 70, red, without adding a false alarm to the evaluation set."
 
 ## 5. Limitations and close (3:40 – 4:00)
 
@@ -126,11 +128,11 @@ The terminal prints a popup link for each tab (`chrome-extension://…/popup.htm
 **B. Automated proof, about 1 minute.**
 ```
 npm run test:e2e      # 24 end-to-end checks against the real extension
-npm test              # 45 Node unit tests
+npm test              # 53 Node unit tests
 npm run evaluate      # prints the confusion matrix
 ```
 
-**C. Browser unit-test page.** Serve the folder (for example `python -m http.server`), then open `http://localhost:8000/tests/test-runner.html` to show 53 passing tests. Option A already opens this page as its last tab.
+**C. Browser unit-test page.** Serve the folder (for example `python -m http.server`), then open `http://localhost:8000/tests/test-runner.html` to show 61 passing tests. Option A already opens this page as its last tab.
 
 **D. Static fallback.** Show the screenshots saved by the last end-to-end run in `tests/e2e/screenshots/`:
 - `phishing-banner.png`
